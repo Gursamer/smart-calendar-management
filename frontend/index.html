@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Calendar Appointments - Dark Theme</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            color: #e0e7ff;
+        }
+        .card {
+            background-color: #1e293bcc;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.7);
+            padding: 2rem;
+            width: 100%;
+            max-width: 700px;
+            backdrop-filter: blur(10px);
+            transition: box-shadow 0.3s ease;
+        }
+        .card:hover {
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.9);
+        }
+        input, select, textarea {
+            background-color: #334155;
+            color: #e0e7ff;
+            border-color: #475569;
+        }
+        input::placeholder, textarea::placeholder {
+            color: #94a3b8;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 2px #6366f1;
+            background-color: #475569;
+        }
+        button {
+            transition: background-color 0.3s ease, transform 0.2s ease;
+        }
+        button:hover {
+            transform: scale(1.05);
+        }
+        .fade-enter {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+        .fade-enter-active {
+            opacity: 1;
+            transform: translateY(0);
+            transition: opacity 300ms, transform 300ms;
+        }
+        .fade-exit {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .fade-exit-active {
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: opacity 300ms, transform 300ms;
+        }
+        .modal-bg {
+            background-color: rgba(15, 23, 42, 0.8);
+            position: fixed;
+            inset: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 50;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .modal-bg.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal {
+            background: #1e293b;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.9);
+            transform: translateY(-20px);
+            transition: transform 0.3s ease;
+            color: #e0e7ff;
+        }
+        .modal-bg.show .modal {
+            transform: translateY(0);
+        }
+        .spinner {
+            border: 4px solid #334155;
+            border-top: 4px solid #6366f1;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg);}
+            100% { transform: rotate(360deg);}
+        }
+        .appointment-card {
+            background-color: #334155;
+            border-color: #475569;
+            color: #e0e7ff;
+        }
+        .appointment-card:hover {
+            background-color: #475569;
+            box-shadow: 0 0 10px #6366f1;
+        }
+        .edit-btn {
+            background-color: #facc15;
+            color: #1e293b;
+        }
+        .edit-btn:hover {
+            background-color: #eab308;
+        }
+        .delete-btn {
+            background-color: #dc2626;
+            color: white;
+        }
+        .delete-btn:hover {
+            background-color: #b91c1c;
+        }
+        #error-message {
+            background-color: #7f1d1d;
+            border-color: #b91c1c;
+            color: #fee2e2;
+        }
+    </style>
+</head>
+<body>
+    <div class="card max-w-3xl mx-auto p-8 shadow-lg rounded-lg">
+        <h1 class="text-4xl font-extrabold mb-8 text-center">Appointment Tracker</h1>
+
+        <div class="mb-6 max-w-3xl mx-auto">
+            <input type="text" id="search-input" placeholder="Search appointments..." class="w-full p-3 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 transition" />
+        </div>
+
+        <form id="add-appointment-form" class="mb-8 space-y-6 bg-gray-800 p-6 rounded-lg border border-gray-700 shadow-sm transition hover:shadow-md">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="title" class="block font-semibold mb-2">Title</label>
+                    <input type="text" id="title" name="title" required placeholder="Enter appointment title" class="w-full p-3 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 transition bg-gray-700" />
+                </div>
+                <div>
+                    <label for="description" class="block font-semibold mb-2">Description</label>
+                    <textarea id="description" name="description" rows="3" placeholder="Enter appointment description" class="w-full p-3 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 transition bg-gray-700"></textarea>
+                </div>
+                <div>
+                    <label for="category" class="block font-semibold mb-2">Category</label>
+                    <select id="category" name="category" class="w-full p-3 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 transition bg-gray-700">
+                        <option value="General" selected>General</option>
+                        <option value="Work">Work</option>
+                        <option value="Health">Health</option>
+                        <option value="Social">Social</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="day" class="block font-semibold mb-2">Date</label>
+                    <input type="date" id="day" name="day" required class="w-full p-3 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 transition bg-gray-700" />
+                </div>
+                <div>
+                    <label for="start" class="block font-semibold mb-2">Start Time</label>
+                    <input type="time" id="start" name="start" required class="w-full p-3 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 transition bg-gray-700" />
+                </div>
+                <div>
+                    <label for="end" class="block font-semibold mb-2">End Time</label>
+                    <input type="time" id="end" name="end" required class="w-full p-3 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 transition bg-gray-700" />
+                </div>
+            </div>
+            <button type="submit" class="w-full bg-purple-600 text-white py-3 rounded-md hover:bg-purple-700 transition transform hover:scale-105">Add Appointment</button>
+        </form>
+
+        <div id="appointments-list" class="space-y-6 min-h-[100px]">
+            <p class="text-gray-400 text-center" id="loading-message">Loading appointments...</p>
+        </div>
+        <div id="error-message" class="hidden mt-6 p-4 rounded-lg" role="alert">
+            <p class="font-bold">Error:</p>
+            <p id="error-text"></p>
+        </div>
+    </div>
+
+    <!-- Modal for editing appointment -->
+    <div id="edit-modal-bg" class="modal-bg" aria-hidden="true" role="dialog" aria-modal="true">
+        <div class="modal" role="document">
+            <h2 class="text-xl font-semibold mb-4">Edit Appointment</h2>
+            <form id="edit-appointment-form" class="space-y-4">
+                <div>
+                    <label for="edit-title" class="block font-semibold mb-1">Title</label>
+                    <input type="text" id="edit-title" name="edit-title" required class="w-full p-2 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 transition bg-gray-700" />
+                </div>
+                <div>
+                    <label for="edit-description" class="block font-semibold mb-1">Description</label>
+                    <textarea id="edit-description" name="edit-description" rows="3" class="w-full p-2 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 transition bg-gray-700"></textarea>
+                </div>
+                <div>
+                    <label for="edit-category" class="block font-semibold mb-1">Category</label>
+                    <select id="edit-category" name="edit-category" class="w-full p-2 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 transition bg-gray-700">
+                        <option value="General">General</option>
+                        <option value="Work">Work</option>
+                        <option value="Health">Health</option>
+                        <option value="Social">Social</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="edit-day" class="block font-semibold mb-1">Date</label>
+                    <input type="date" id="edit-day" name="edit-day" required class="w-full p-2 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 transition bg-gray-700" />
+                </div>
+                <div>
+                    <label for="edit-start" class="block font-semibold mb-1">Start Time</label>
+                    <input type="time" id="edit-start" name="edit-start" required class="w-full p-2 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 transition bg-gray-700" />
+                </div>
+                <div>
+                    <label for="edit-end" class="block font-semibold mb-1">End Time</label>
+                    <input type="time" id="edit-end" name="edit-end" required class="w-full p-2 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500 transition bg-gray-700" />
+                </div>
+                <div class="flex justify-end space-x-4 mt-4">
+                    <button type="button" id="cancel-edit-btn" class="px-4 py-2 bg-gray-600 rounded hover:bg-gray-700 transition">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 transition">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let appointmentsRawData = [];
+        let editingAppointmentId = null;
+
+        function fadeIn(element) {
+            element.style.opacity = 0;
+            element.style.transform = 'translateY(-10px)';
+            element.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+            requestAnimationFrame(() => {
+                element.style.opacity = 1;
+                element.style.transform = 'translateY(0)';
+            });
+        }
+
+        function fadeOut(element, callback) {
+            element.style.opacity = 1;
+            element.style.transform = 'translateY(0)';
+            element.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+            requestAnimationFrame(() => {
+                element.style.opacity = 0;
+                element.style.transform = 'translateY(-10px)';
+            });
+            setTimeout(() => {
+                callback();
+            }, 300);
+        }
+
+        async function fetchAppointments() {
+            const appointmentsList = document.getElementById('appointments-list');
+            const loadingMessage = document.getElementById('loading-message');
+            const errorMessage = document.getElementById('error-message');
+            const errorText = document.getElementById('error-text');
+
+            loadingMessage.classList.remove('hidden');
+            errorMessage.classList.add('hidden');
+
+            try {
+                const response = await fetch(`${window.location.origin}/appointments?_=${Date.now()}`);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                appointmentsRawData = data;
+                appointmentsList.innerHTML = '';
+
+                if (data.length === 0) {
+                    appointmentsList.innerHTML = '<p class="text-gray-400 text-center">No appointments found.</p>';
+                } else {
+                    data.forEach((appointment, index) => {
+                        const appointmentDiv = document.createElement('div');
+                        appointmentDiv.className = 'p-4 bg-gray-800 border border-gray-700 rounded-lg shadow-sm flex justify-between items-center transition transform hover:scale-105 hover:shadow-lg cursor-pointer';
+                        appointmentDiv.style.opacity = 0;
+                        appointmentDiv.style.transform = 'translateY(-10px)';
+                        appointmentDiv.innerHTML = `
+                            <p class="text-lg font-medium text-purple-300 flex-1">${appointment}</p>
+                            <div class="space-x-2">
+                                <button class="edit-btn bg-yellow-400 hover:bg-yellow-500 text-gray-900 px-3 py-1 rounded transition" data-index="${index}">Edit</button>
+                                <button class="delete-btn bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded transition" data-index="${index}">Delete</button>
+                            </div>
+                        `;
+                        appointmentsList.appendChild(appointmentDiv);
+                        fadeIn(appointmentDiv);
+                    });
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                loadingMessage.classList.add('hidden');
+                errorMessage.classList.remove('hidden');
+                errorText.textContent = `Failed to load appointments: ${error.message}`;
+                appointmentsList.innerHTML = '';
+            } finally {
+                loadingMessage.classList.add('hidden');
+            }
+        }
+
+        // Add appointment form submission
+        document.getElementById('add-appointment-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('title').value.trim();
+            const description = document.getElementById('description').value.trim();
+            const category = document.getElementById('category').value;
+            const day = document.getElementById('day').value;
+            const start = document.getElementById('start').value;
+            const end = document.getElementById('end').value;
+
+            if (!title || !day || !start || !end) {
+                alert('Please fill in all required fields.');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${window.location.origin}/appointments`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ title, description, category, day, start, end })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Failed to add appointment');
+                }
+
+                e.target.reset();
+
+                // Instead of refetching all appointments, append the new appointment with animation
+                const appointmentsList = document.getElementById('appointments-list');
+                const newAppointmentDiv = document.createElement('div');
+                newAppointmentDiv.className = 'p-4 bg-gray-800 border border-gray-700 rounded-lg shadow-sm flex justify-between items-center transition transform hover:scale-105 hover:shadow-lg cursor-pointer';
+                newAppointmentDiv.style.opacity = 0;
+                newAppointmentDiv.style.transform = 'translateY(-10px)';
+                newAppointmentDiv.innerHTML = `
+                    <p class="text-lg font-medium text-purple-300 flex-1">${title} at ${start} on ${day} - ${description}</p>
+                    <div class="space-x-2">
+                        <button class="edit-btn bg-yellow-400 hover:bg-yellow-500 text-gray-900 px-3 py-1 rounded transition" data-index="-1">Edit</button>
+                        <button class="delete-btn bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded transition" data-index="-1">Delete</button>
+                    </div>
+                `;
+                appointmentsList.appendChild(newAppointmentDiv);
+                fadeIn(newAppointmentDiv);
+            } catch (error) {
+                alert(`Error adding appointment: ${error.message}`);
+            }
+        });
+
+        // Search input handler
+        document.getElementById('search-input').addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            const appointmentsList = document.getElementById('appointments-list');
+            const appointmentDivs = appointmentsList.querySelectorAll('div');
+
+            appointmentDivs.forEach(div => {
+                const text = div.textContent.toLowerCase();
+                div.style.display = text.includes(searchTerm) ? '' : 'none';
+            });
+        });
+
+        // Edit modal handlers
+        const editModalBg = document.getElementById('edit-modal-bg');
+        const editForm = document.getElementById('edit-appointment-form');
+        const cancelEditBtn = document.getElementById('cancel-edit-btn');
+
+        function openEditModal(index) {
+            editingAppointmentId = index + 1;
+            const appt = appointmentsRawData[index];
+            document.getElementById('edit-title').value = appt.title || '';
+            document.getElementById('edit-description').value = appt.description || '';
+            document.getElementById('edit-category').value = appt.category || 'General';
+            document.getElementById('edit-day').value = appt.day || '';
+            document.getElementById('edit-start').value = appt.start || '';
+            document.getElementById('edit-end').value = appt.end || '';
+            editModalBg.classList.add('show');
+            editModalBg.setAttribute('aria-hidden', 'false');
+        }
+
+        function closeEditModal() {
+            editModalBg.classList.remove('show');
+            editModalBg.setAttribute('aria-hidden', 'true');
+            editingAppointmentId = null;
+        }
+
+        cancelEditBtn.addEventListener('click', closeEditModal);
+
+        editForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!editingAppointmentId) return;
+
+            const updatedData = {
+                title: document.getElementById('edit-title').value.trim(),
+                description: document.getElementById('edit-description').value.trim(),
+                category: document.getElementById('edit-category').value,
+                day: document.getElementById('edit-day').value,
+                start: document.getElementById('edit-start').value,
+                end: document.getElementById('edit-end').value
+            };
+
+            try {
+                const response = await fetch(`${window.location.origin}/appointments/${editingAppointmentId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(updatedData)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || 'Failed to update appointment');
+                }
+
+                closeEditModal();
+                fetchAppointments();
+            } catch (error) {
+                alert(`Error updating appointment: ${error.message}`);
+            }
+        });
+
+        // Appointment list click handlers for edit and delete
+        document.getElementById('appointments-list').addEventListener('click', async (e) => {
+            if (e.target.classList.contains('edit-btn')) {
+                const index = parseInt(e.target.getAttribute('data-index'));
+                openEditModal(index);
+            } else if (e.target.classList.contains('delete-btn')) {
+                const index = parseInt(e.target.getAttribute('data-index'));
+                if (confirm('Are you sure you want to delete this appointment?')) {
+                    try {
+                        const response = await fetch(`${window.location.origin}/appointments/${index + 1}`, {
+                            method: 'DELETE'
+                        });
+                        if (!response.ok) {
+                            const errorData = await response.json();
+                            throw new Error(errorData.error || 'Failed to delete appointment');
+                        }
+                        fetchAppointments();
+                    } catch (error) {
+                        alert(`Error deleting appointment: ${error.message}`);
+                    }
+                }
+            }
+        });
+
+        // Initial fetch
+        // Removed initial fetchAppointments call to prevent showing existing appointments on page load
+        // document.addEventListener('DOMContentLoaded', fetchAppointments);
+    </script>
+</body>
+</html>

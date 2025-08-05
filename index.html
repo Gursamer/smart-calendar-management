@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendar Appointments</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .card {
+            background-color: #ffffff;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 2rem;
+            width: 100%;
+            max-width: 600px;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1 class="text-3xl font-bold text-gray-800 mb-6 text-center">Your Appointments</h1>
+        <div id="appointments-list" class="space-y-4">
+            <p class="text-gray-600 text-center" id="loading-message">Loading appointments...</p>
+        </div>
+        <div id="error-message" class="hidden mt-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg" role="alert">
+            <p class="font-bold">Error:</p>
+            <p id="error-text"></p>
+        </div>
+    </div>
+
+    <script>
+        async function fetchAppointments() {
+            const appointmentsList = document.getElementById('appointments-list');
+            const loadingMessage = document.getElementById('loading-message');
+            const errorMessage = document.getElementById('error-message');
+            const errorText = document.getElementById('error-text');
+
+            loadingMessage.classList.remove('hidden');
+            errorMessage.classList.add('hidden');
+
+            try {
+                // Added timestamp to prevent caching issues
+                const response = await fetch('http://localhost:5000/appointments?_=' + Date.now());
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                appointmentsList.innerHTML = '';
+
+                if (data.length === 0) {
+                    appointmentsList.innerHTML = '<p class="text-gray-600 text-center">No appointments found.</p>';
+                } else {
+                    data.forEach(appointment => {
+                        const appointmentDiv = document.createElement('div');
+                        appointmentDiv.className = 'p-4 bg-blue-50 border border-blue-200 rounded-lg shadow-sm';
+                        appointmentDiv.innerHTML = `
+                            <p class="text-lg font-medium text-blue-800">${appointment}</p>
+                        `;
+                        appointmentsList.appendChild(appointmentDiv);
+                    });
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                loadingMessage.classList.add('hidden');
+                errorMessage.classList.remove('hidden');
+                errorText.textContent = `Failed to load appointments: ${error.message}`;
+                appointmentsList.innerHTML = '';
+            } finally {
+                loadingMessage.classList.add('hidden');
+            }
+        }
+
+        // Initial fetch
+        document.addEventListener('DOMContentLoaded', fetchAppointments);
+        
+        // Retry button functionality
+        document.addEventListener('click', (e) => {
+            if (e.target.id === 'retry-button') {
+                fetchAppointments();
+            }
+        });
+    </script>
+</body>
+</html>
